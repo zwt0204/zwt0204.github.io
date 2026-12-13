@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "GitHub Trending 精读：BaaRai/ARTEX (2026-12-13)"
+title: "GitHub Trending 精读：MervinPraison/PraisonAI (2026-12-13)"
 subtitle: "单个开源项目深度拆解"
 date: 2026-12-13
 author: "zwt"
@@ -29,14 +29,15 @@ categories: [github]
 
 ## 项目拆解
 
-## [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX)
+## [MervinPraison/PraisonAI](https://github.com/MervinPraison/PraisonAI)
 
-- 语言：Go
-- Stars：38,785，Forks：14,043，今日新增：1,068
-- Topics：ai、ai-agents、artex、autonomous-agents、bug-bounty、docker
+- 语言：Python
+- Stars：10,186，Forks：1,817，今日新增：27
+- Topics：agents、ai、ai-agent-framework、ai-agent-sdk、ai-agents、ai-agents-sdk
+- 官网/演示：[https://praison.ai](https://praison.ai)
 - 项目类型：AI/Agent 工程项目
 
-**项目简介**：ARTEX: AI autonomous penetration testing system. Self-hosted, model-agnostic, evidence-backed findings. Community continuation of Autumn-27/ARTEX, AGPL-3.0.
+**项目简介**：Private AI agents for highly regulated teams, and for anyone who wants AI on their own computer. Open-source Python agent framework that runs fully offline.
 
 ### 项目定位
 
@@ -50,52 +51,37 @@ categories: [github]
 
 ### 一张图看架构
 
-![BaaRai/ARTEX 架构拆解图](/img/daily-reports/2026-12-13-github-baarai-artex-architecture.svg)
+![MervinPraison/PraisonAI 架构拆解图](/img/daily-reports/2026-12-13-github-mervinpraison-praisonai-architecture.svg)
 
 这张图的读法是从左到右追输入、加工、执行和反馈：每一层都要问清楚“它吃什么、产出什么、失败时谁兜底”。只有这条链路清楚，后面的源码阅读才不会停留在目录浏览。
 
 ### 架构拆分
 
-1. **领域知识层**：仓库的核心不是一个单一运行时，而是一批结构化安全技能。需要先看每个 skill 如何描述目标、适用场景、参考资料和执行步骤。
-2. **标准映射层**：`mappings/` 这类目录通常负责把技能映射到 MITRE ATT&CK、NIST、OWASP 等外部框架。这里决定了项目是否只是文件集合，还是可检索、可治理的知识库。
-3. **执行脚本层**：`skills/*/scripts/agent.py` 这类文件是关键细节。它们说明 skill 是否只是一段说明文字，还是包含可执行的检查、采集或分析动作。
-4. **参考资料层**：`references/api-reference.md` 这类文件用于把操作步骤落到具体 API、命令或工具上。这里要看引用是否足够具体，是否能被 agent 稳定消费。
-5. **工具与平台适配层**：README 里提到多个 AI coding/agent 平台时，要确认仓库是否提供统一格式，还是每个平台靠人工约定兼容。
-6. **维护与质量层**：这类知识库的长期价值取决于版本同步、重复技能治理、标准更新和安全误用边界，而不只是条目数量。
+1. **用户入口层**：先确认项目暴露的是 CLI、Web、SDK、插件还是配置文件。入口决定用户目标如何进入系统。
+2. **任务编排层**：看任务如何被拆成 plan、tool call、observation、state update，以及失败后如何回到上一层。
+3. **工具注册层**：关注工具 schema、权限、参数校验、超时、重试和日志。agent 项目的稳定性通常卡在这里。
+4. **上下文/记忆层**：看 prompt、短期状态、长期记忆、检索结果如何合并，以及是否有预算控制。
+5. **模型适配层**：看不同模型 provider 是否被隔离，错误码、速率限制、流式输出和成本统计是否有统一封装。
+6. **观测与测试层**：重点看 trace、事件日志、回放、fixtures 和端到端测试，否则很难复盘长任务失败。
 
 ### 关键细节拆解
 
-- **技能粒度**：检查一个 skill 是否足够小，能被 agent 独立调用；如果一个 skill 同时覆盖侦察、利用、检测和报告，执行边界就会变模糊。
-- **输入输出**：每个 skill 应该明确需要哪些上下文、凭据、日志、文件或环境信息，以及产出是结论、命令、报告还是证据。
-- **安全边界**：安全技能库必须区分防御、检测、演练和可能被滥用的攻击步骤。最好能在 skill 元数据里表达风险等级和授权前提。
-- **标准映射质量**：映射到 MITRE/NIST 不应只是标签堆叠，要能解释 skill 对应哪个 tactic、technique、control 或风险场景。
-- **可执行性**：`scripts/agent.py` 这类脚本要看是否有参数校验、错误处理、dry-run、日志和最小依赖；否则 skill 很难稳定接入自动化 agent。
-- **更新机制**：安全框架会变，工具命令会变，API 会变。项目需要能批量发现过期引用、重复技能和断链文档。
+- **状态对象**：确认任务状态是否有显式结构，而不是散落在 prompt 字符串里。
+- **工具 schema**：看工具参数是否强类型、是否有权限描述、是否能表达危险操作。
+- **失败恢复**：重点找 timeout、rate limit、tool error、模型拒答、上下文过长时的处理。
+- **可观测性**：长任务必须能回放每一步输入、输出、工具结果和中间状态。
+- **扩展点**：判断新增工具、模型 provider、memory backend 是否需要改核心代码。
 
 ### 代码调用链路
 
-![BaaRai/ARTEX 代码调用链图](/img/daily-reports/2026-12-13-github-baarai-artex-call-chain.svg)
+![MervinPraison/PraisonAI 代码调用链图](/img/daily-reports/2026-12-13-github-mervinpraison-praisonai-call-chain.svg)
 
-1. **发现阶段：`index.json`**
-   这是仓库级索引，记录 skill 名称、描述、路径和生成时间。agent 或平台不用一开始加载 800 多个完整 Markdown，而是先扫这个索引或 frontmatter，快速缩小候选技能集合。
-
-2. **加载阶段：`skills/<name>/SKILL.md`**
-   每个 skill 的 YAML frontmatter 承担“机器可检索元数据”：`name`、`description`、`domain`、`subdomain`、`tags`、`mitre_attack`、`nist_csf` 等。Markdown 正文承担“人和 agent 都能读的执行剧本”：Overview、Prerequisites、Objectives、Workflow、Validation Criteria。
-
-3. **补充上下文：`references/*.md`**
-   `references/standards.md` 和 `references/api-reference.md` 把 skill 从“步骤说明”变成“有依据的操作单元”。前者负责标准映射，后者负责工具/API/命令字段解释。
-
-4. **执行入口：`skills/*/scripts/agent.py`**
-   代表性脚本使用 `argparse` 定义参数和模式，然后进入 `main()`。这说明它不是被框架强绑定的服务，而是可以被 agent、人工 operator 或自动化流程独立调用的 helper。
-
-5. **模式分支：`enumerate` / `impacket` / `sharpdpapi`**
-   以 DPAPI skill 为例，脚本先校验 `--profile`、`--pvk` 等输入，再进入不同模式：`enumerate_artifacts()` 只枚举文件；`impacket` 模式在枚举后调用 `decrypt_masterkey_impacket()`；`sharpdpapi` 模式走 `sharpdpapi_triage()`。
-
-6. **外部命令边界：`run_cmd()`**
-   脚本没有重写 DPAPI 密码学，而是通过 `subprocess.run()` 编排 SharpDPAPI 或 Impacket。这个边界很重要：仓库提供的是“安全工作流编排”，不是重新实现所有底层安全工具。
-
-7. **质量门禁：`tools/validate-skill.py`**
-   PR 或批量维护时，`main()` 会遍历 skill 目录，调用 `validate_skill()`，再由 `parse_frontmatter()` 解析 YAML-like frontmatter。它检查必填字段、kebab-case、描述长度、domain、subdomain 和 tags。这个脚本是知识库长期不失控的关键。
+1. **入口函数**：找到 CLI/Web/API 如何把用户输入变成任务对象。
+2. **任务编排**：追踪任务对象如何进入 planner 或 executor。
+3. **工具调用**：看 tool schema、权限校验和参数序列化。
+4. **结果回流**：看 observation 如何更新上下文、记忆或状态机。
+5. **错误处理**：找 timeout、rate limit、tool error 的分支。
+6. **日志与回放**：确认能否复盘每一步模型输入、工具输出和最终决策。
 
 ### 建议顺着这条链路读
 
@@ -103,40 +89,40 @@ categories: [github]
 
 ### README 和代码结构线索
 
-- README 结构：ARTEX / Quick start / Multi-provider workers / Screenshots / How it works / Dual-graph architecture: exploration graph + asset graph
-- 开篇信息：Self-hosted multi-agent offensive security. A planner explores, workers run real tools, and every finding stays bound to the assets and HTTP traffic that prove it. ARTEX is a self-hosted, LLM-driven penetration testing platform. It is not a chat wrapper around
+- README 结构：PraisonAI / How it fits together / Quick start / Run fully offline / Start Ollama first (the app, or "ollama serve" in another terminal) / What you can build
+- 开篇信息：Private AI that earns trust one task at a time. Each task moves to your own AI only after it passes a test. If quality slips, it moves back automatically, and every step is recorded for regulators. For banks, insurers and hospitals.<br /> Set a key for any supported provider (OpenAI shown here), or skip the key and use a local model as in the next section. pip install praisonai
 
 值得优先打开的文件或目录：
 
-- `Dockerfile`
-- `README.md`
-- `egress-guard/Dockerfile`
-- `egress-guard/README.md`
-- `go.mod`
-- `hardening/README.md`
-- `knowledge/README.md`
-- `sandbox/rea/package.json`
-- `scripts/benchmark/README.md`
-- `scripts/sql/README.md`
-- `scripts/submission_review/README.md`
-- `sidequestion/README.md`
+- `src/aitrain/README.md`
+- `src/aitrain/pyproject.toml`
+- `src/praisonai-agents/.devcontainer/Dockerfile`
+- `src/praisonai-agents/README.md`
+- `src/praisonai-agents/docs/local-model-layer/README.md`
+- `src/praisonai-agents/praisonaiagents/runtime/README.md`
+- `src/praisonai-agents/praisonaiagents/scheduler/README.md`
+- `src/praisonai-agents/praisonaiagents/session/README.md`
+- `src/praisonai-agents/praisonaiagents/telemetry/README.md`
+- `src/praisonai-agents/praisonaiagents/tools/README.md`
+- `src/praisonai-agents/pyproject.toml`
+- `src/praisonai-agents/scratch/legacy-root/README.md`
 
 ### 关键文件怎么读
 
 | 文件/目录 | 阅读重点 |
 | --- | --- |
-| `Dockerfile` | 用于定位项目的核心边界和上下游依赖。 |
-| `README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
-| `egress-guard/Dockerfile` | 用于定位项目的核心边界和上下游依赖。 |
-| `egress-guard/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
-| `go.mod` | 先看可执行入口、依赖边界、构建脚本和发布形态。 |
-| `hardening/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
-| `knowledge/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
-| `sandbox/rea/package.json` | 看配置约束、默认行为、兼容平台和发布/集成方式。 |
-| `scripts/benchmark/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
-| `scripts/sql/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
-| `scripts/submission_review/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
-| `sidequestion/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/aitrain/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/aitrain/pyproject.toml` | 看配置约束、默认行为、兼容平台和发布/集成方式。 |
+| `src/praisonai-agents/.devcontainer/Dockerfile` | 看任务状态、计划、执行循环和 observation 如何更新。 |
+| `src/praisonai-agents/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/praisonai-agents/docs/local-model-layer/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/praisonai-agents/praisonaiagents/runtime/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/praisonai-agents/praisonaiagents/scheduler/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/praisonai-agents/praisonaiagents/session/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/praisonai-agents/praisonaiagents/telemetry/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/praisonai-agents/praisonaiagents/tools/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
+| `src/praisonai-agents/pyproject.toml` | 看任务状态、计划、执行循环和 observation 如何更新。 |
+| `src/praisonai-agents/scratch/legacy-root/README.md` | 确认项目承诺、安装方式、核心概念和使用边界。 |
 
 具体可以按这个顺序推进：
 
@@ -166,4 +152,4 @@ Trending 项目还要额外注意热度偏差：短期 star 增长只能说明�
 
 ---
 
-生成时间：2026-12-13 00:22:33 CST
+生成时间：2026-12-13 23:23:22 CST
