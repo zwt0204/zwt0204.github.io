@@ -32,7 +32,7 @@ categories: [github]
 ## [BitterSecurity/Decepticon](https://github.com/BitterSecurity/Decepticon)
 
 - 语言：Python
-- Stars：15,717，Forks：2,812，今日新增：1,689
+- Stars：17,244，Forks：3,055，今日新增：2,615
 - Topics：agent、ai、ai-penetration-testing、autonomous-exploit-testing、cybersecurity、generative-ai
 - 官网/演示：[https://decepticon.red](https://decepticon.red)
 - 项目类型：AI/Agent 工程项目
@@ -167,4 +167,4 @@ Trending 项目还要额外注意热度偏差：短期 star 增长只能说明�
 
 ---
 
-生成时间：2026-12-16 05:05:48 CST
+生成时间：2026-12-16 21:05:22 CST
